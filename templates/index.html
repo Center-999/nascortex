@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NasCortex v2.3</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-tertiary: #21262d;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+            --accent-hover: #79c0ff;
+            --success: #3fb950;
+            --error: #f85149;
+            --warning: #d29922;
+            --thinking-bg: #1c2128;
+            --thinking-border: #30363d;
+            --radius: 8px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+        }
+
+        /* ===== 左侧会话列表 ===== */
+        .sidebar {
+            width: 220px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header {
+            padding: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .logo span {
+            color: var(--text-muted);
+            font-weight: 400;
+            font-size: 0.75rem;
+            display: block;
+            margin-top: 2px;
+        }
+
+        .new-chat-btn {
+            margin: 10px 12px;
+            padding: 8px 12px;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .new-chat-btn:hover { background: var(--accent-hover); }
+
+        .skill-gen-btn {
+            margin: 0 12px 10px;
+            padding: 6px 10px;
+            background: transparent;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        .skill-gen-btn:hover { background: rgba(88,166,255,0.1); }
+
+        .session-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 8px 8px;
+        }
+
+        .session-item {
+            padding: 8px 10px;
+            margin-bottom: 3px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: background 0.15s;
+            font-size: 0.85rem;
+        }
+
+        .session-item:hover, .session-item.active {
+            background: var(--bg-tertiary);
+        }
+
+        .session-title {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            flex: 1;
+        }
+
+        .session-model-tag {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            background: rgba(139,148,158,0.15);
+            padding: 1px 5px;
+            border-radius: 3px;
+            margin-left: 4px;
+            white-space: nowrap;
+        }
+
+        .session-delete {
+            opacity: 0;
+            color: var(--error);
+            font-size: 0.7rem;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+
+        .session-item:hover .session-delete { opacity: 1; }
+
+        .sidebar-footer {
+            padding: 10px 12px;
+            border-top: 1px solid var(--border);
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        /* ===== 中间区域容器 ===== */
+        .main-container {
+            flex: 1;
+            display: flex;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        /* ===== Thinking Panel ===== */
+        .thinking-panel {
+            width: 38%;
+            min-width: 280px;
+            max-width: 480px;
+            background: var(--thinking-bg);
+            border-right: 1px solid var(--thinking-border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .thinking-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--thinking-border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .thinking-header .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            animation: pulse 1.5s infinite;
+        }
+
+        .thinking-header.active .dot { background: var(--accent); }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .thinking-header h3 {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .thinking-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 16px;
+            font-size: 0.82rem;
+            line-height: 1.6;
+            color: var(--text-muted);
+        }
+
+        .thinking-line {
+            margin-bottom: 6px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            animation: fadeIn 0.3s ease;
+            word-break: break-word;
+        }
+
+        .thinking-line.thinking { color: var(--text-muted); }
+        .thinking-line.tool-call { color: var(--accent); background: rgba(88,166,255,0.08); }
+        .thinking-line.tool-result { color: var(--success); background: rgba(63,185,80,0.08); }
+        .thinking-line.tool-error { color: var(--error); background: rgba(248,81,73,0.08); }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== 主对话区 ===== */
+        .chat-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .chat-header {
+            padding: 12px 18px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .chat-header h2 {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        .model-selector {
+            padding: 6px 10px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text);
+            font-size: 0.8rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .message {
+            max-width: 92%;
+            line-height: 1.6;
+            font-size: 0.92rem;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .message.user { align-self: flex-end; }
+        .message.assistant { align-self: flex-start; }
+
+        .message-bubble {
+            padding: 10px 14px;
+            border-radius: var(--radius);
+            word-break: break-word;
+        }
+
+        .message.user .message-bubble {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .message.assistant .message-bubble {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+        }
+
+        .message-meta {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 3px;
+            padding: 0 4px;
+        }
+
+        .message.user .message-meta { text-align: right; }
+
+        .input-area {
+            padding: 12px 18px 14px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 8px;
+            align-items: flex-end;
+        }
+
+        .input-area textarea {
+            flex: 1;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 10px 12px;
+            color: var(--text);
+            font-size: 0.92rem;
+            resize: none;
+            outline: none;
+            min-height: 42px;
+            max-height: 140px;
+            line-height: 1.5;
+        }
+
+        .input-area textarea:focus { border-color: var(--accent); }
+
+        .send-btn {
+            padding: 10px 18px;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .send-btn:hover { background: var(--accent-hover); }
+        .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .welcome {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            gap: 10px;
+        }
+
+        .welcome h1 { color: var(--accent); font-size: 1.4rem; }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+        /* ===== Skill 生成器弹窗 ===== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.6);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            width: 90%;
+            max-width: 640px;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            font-size: 1.1rem;
+            color: var(--accent);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.4rem;
+            cursor: pointer;
+        }
+
+        .modal-close:hover { color: var(--text); }
+
+        .modal-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .wizard-step {
+            display: none;
+        }
+
+        .wizard-step.active { display: block; }
+
+        .wizard-step h3 {
+            font-size: 1rem;
+            margin-bottom: 12px;
+            color: var(--text);
+        }
+
+        .wizard-step p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            line-height: 1.5;
+        }
+
+        .wizard-input {
+            width: 100%;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 10px 12px;
+            color: var(--text);
+            font-size: 0.9rem;
+            outline: none;
+            margin-bottom: 12px;
+        }
+
+        .wizard-input:focus { border-color: var(--accent); }
+
+        .wizard-textarea {
+            width: 100%;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 10px 12px;
+            color: var(--text);
+            font-size: 0.9rem;
+            outline: none;
+            resize: vertical;
+            min-height: 80px;
+            margin-bottom: 12px;
+        }
+
+        .wizard-textarea:focus { border-color: var(--accent); }
+
+        .wizard-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .wizard-option {
+            padding: 10px 14px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: var(--text);
+            transition: all 0.15s;
+            text-align: left;
+        }
+
+        .wizard-option:hover {
+            border-color: var(--accent);
+            background: rgba(88,166,255,0.05);
+        }
+
+        .wizard-option.selected {
+            border-color: var(--accent);
+            background: rgba(88,166,255,0.1);
+        }
+
+        .code-preview {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 12px;
+            font-family: "SF Mono", Monaco, monospace;
+            font-size: 0.8rem;
+            color: var(--text);
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-bottom: 12px;
+        }
+
+        .modal-footer {
+            padding: 12px 20px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .modal-btn {
+            padding: 8px 16px;
+            border-radius: var(--radius);
+            font-size: 0.85rem;
+            cursor: pointer;
+            border: none;
+            transition: background 0.2s;
+        }
+
+        .modal-btn.primary {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .modal-btn.primary:hover { background: var(--accent-hover); }
+
+        .modal-btn.secondary {
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+        }
+
+        .modal-btn.secondary:hover {
+            color: var(--text);
+            border-color: var(--text-muted);
+        }
+
+        /* ===== 桌面宠物 AI 管家 - 英国管家 3头身 ===== */
+        .pet-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 999;
+            cursor: grab;
+            user-select: none;
+            transition: transform 0.2s;
+        }
+
+        .pet-container:active { cursor: grabbing; }
+        .pet-container.hidden { transform: translateY(250px); opacity: 0; }
+
+        /* ---- 气泡 ---- */
+        .pet-bubble {
+            position: absolute;
+            bottom: 100%;
+            right: 0;
+            margin-bottom: 10px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 8px 14px;
+            font-size: 0.78rem;
+            color: var(--text);
+            max-width: 200px;
+            word-break: break-word;
+            animation: bubblePop 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .pet-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            right: 24px;
+            width: 0;
+            height: 0;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+            border-top: 6px solid var(--border);
+        }
+
+        @keyframes bubblePop {
+            from { opacity: 0; transform: translateY(10px) scale(0.9); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* ---- 管家整体容器 ---- */
+        .pet-butler {
+            width: 70px;
+            height: 130px;
+            position: relative;
+            animation: petFloat 3s ease-in-out infinite;
+            filter: drop-shadow(0 4px 12px rgba(88,166,255,0.2));
+        }
+
+        @keyframes petFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .pet-butler.thinking {
+            animation: petFloat 1.5s ease-in-out infinite, petGlow 1.2s ease-in-out infinite alternate;
+        }
+
+        @keyframes petGlow {
+            from { filter: drop-shadow(0 4px 12px rgba(88,166,255,0.2)); }
+            to { filter: drop-shadow(0 4px 20px rgba(88,166,255,0.5)); }
+        }
+
+        .pet-butler.speaking {
+            animation: petBounce 0.5s ease-in-out infinite;
+        }
+
+        @keyframes petBounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-4px) scale(1.03); }
+        }
+
+        .pet-butler.error .pet-suit { background: linear-gradient(180deg, #8b1a1a, #5c1010); }
+        .pet-butler.error .pet-bowtie { background: var(--error); }
+        .pet-butler.error .pet-eye::after { background: var(--error); }
+
+        /* ---- 礼帽 ---- */
+        .pet-hat {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 42px;
+            height: 22px;
+            background: linear-gradient(180deg, #1a1a2e, #0d0d1a);
+            border-radius: 4px 4px 2px 2px;
+            z-index: 3;
+        }
+
+        .pet-hat::before {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 52px;
+            height: 5px;
+            background: #0d0d1a;
+            border-radius: 50%;
+        }
+
+        .pet-hat::after {
+            content: '';
+            position: absolute;
+            top: 14px;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--accent);
+            opacity: 0.6;
+        }
+
+        /* ---- 头部 (3头身的1份) ---- */
+        .pet-head {
+            position: absolute;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(180deg, #f5dab1, #e8c896);
+            border-radius: 50%;
+            z-index: 2;
+        }
+
+        /* ---- 眼睛 ---- */
+        .pet-eye {
+            position: absolute;
+            width: 9px;
+            height: 10px;
+            background: #1a1a2e;
+            border-radius: 50%;
+            top: 32px;
+        }
+
+        .pet-eye.left { left: calc(50% - 15px); }
+        .pet-eye.right { right: calc(50% - 15px); }
+
+        .pet-eye::after {
+            content: '';
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: #fff;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+        }
+
+        .pet-butler.blink .pet-eye {
+            animation: blink 0.2s linear;
+        }
+
+        @keyframes blink {
+            0%, 100% { height: 10px; }
+            50% { height: 2px; }
+        }
+
+        /* ---- 胡子 ---- */
+        .pet-mustache {
+            position: absolute;
+            top: 42px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 18px;
+            height: 5px;
+            z-index: 3;
+        }
+
+        .pet-mustache::before,
+        .pet-mustache::after {
+            content: '';
+            position: absolute;
+            width: 9px;
+            height: 5px;
+            background: #1a1a2e;
+            border-radius: 50% 50% 50% 0;
+        }
+
+        .pet-mustache::before { left: 0; transform: rotate(-10deg); }
+        .pet-mustache::after { right: 0; transform: rotate(10deg) scaleX(-1); }
+
+        /* ---- 嘴巴 ---- */
+        .pet-mouth {
+            position: absolute;
+            top: 48px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 4px;
+            border-bottom: 1.5px solid #8b6914;
+            border-radius: 0 0 8px 8px;
+            z-index: 3;
+            transition: all 0.2s;
+        }
+
+        .pet-butler.speaking .pet-mouth {
+            width: 6px;
+            height: 5px;
+            border-radius: 50%;
+            background: #8b4513;
+            border: none;
+            animation: mouthTalk 0.3s infinite alternate;
+        }
+
+        @keyframes mouthTalk {
+            from { height: 3px; }
+            to { height: 7px; }
+        }
+
+        .pet-butler.error .pet-mouth {
+            border-bottom: none;
+            border-top: 1.5px solid #8b1a1a;
+            border-radius: 8px 8px 0 0;
+        }
+
+        /* ---- 身体/西装 (3头身的2份) ---- */
+        .pet-suit {
+            position: absolute;
+            top: 58px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 48px;
+            height: 62px;
+            background: linear-gradient(180deg, #1a1a2e, #16162b);
+            border-radius: 12px 12px 6px 6px;
+            z-index: 1;
+            transition: background 0.3s;
+        }
+
+        /* 白衬衫 V 领 */
+        .pet-suit::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 14px;
+            height: 22px;
+            background: #f0f0f0;
+            clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+        }
+
+        /* 领口翻边 */
+        .pet-suit::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 22px;
+            height: 10px;
+            border: 2px solid #0d0d1a;
+            border-bottom: none;
+            border-radius: 4px 4px 0 0;
+            background: transparent;
+        }
+
+        /* ---- 蝴蝶领结 ---- */
+        .pet-bowtie {
+            position: absolute;
+            top: 58px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 16px;
+            height: 7px;
+            background: var(--accent);
+            z-index: 4;
+            border-radius: 2px;
+            transition: background 0.3s;
+        }
+
+        .pet-bowtie::before,
+        .pet-bowtie::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 7px;
+            height: 10px;
+            background: var(--accent);
+            border-radius: 50%;
+            transition: background 0.3s;
+        }
+
+        .pet-bowtie::before { left: -5px; }
+        .pet-bowtie::after { right: -5px; }
+
+        .pet-butler.thinking .pet-bowtie {
+            animation: bowtiePulse 1s ease-in-out infinite;
+        }
+
+        @keyframes bowtiePulse {
+            0%, 100% { transform: translateX(-50%) scale(1); }
+            50% { transform: translateX(-50%) scale(1.15); }
+        }
+
+        /* ---- 手臂 ---- */
+        .pet-arm {
+            position: absolute;
+            width: 10px;
+            height: 30px;
+            background: linear-gradient(180deg, #1a1a2e, #16162b);
+            border-radius: 5px;
+            top: 62px;
+            z-index: 0;
+            transition: background 0.3s;
+        }
+
+        .pet-arm.left { left: calc(50% - 30px); transform: rotate(8deg); }
+        .pet-arm.right { right: calc(50% - 30px); transform: rotate(-8deg); }
+
+        .pet-butler.error .pet-arm { background: linear-gradient(180deg, #8b1a1a, #5c1010); }
+
+        /* ---- 思考状态指示灯（领结上的小光点） ---- */
+        .pet-butler.thinking .pet-bowtie {
+            box-shadow: 0 0 8px rgba(88,166,255,0.6);
+        }
+
+        /* ---- 鞋子 ---- */
+        .pet-shoe {
+            position: absolute;
+            bottom: 0;
+            width: 16px;
+            height: 8px;
+            background: #0d0d1a;
+            border-radius: 8px 8px 4px 4px;
+            z-index: 1;
+        }
+
+        .pet-shoe.left { left: calc(50% - 18px); }
+        .pet-shoe.right { right: calc(50% - 18px); }
+
+        /* ---- 关闭按钮 ---- */
+        .pet-toggle {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 20px;
+            height: 20px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            color: var(--text-muted);
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 10;
+        }
+
+        .pet-container:hover .pet-toggle { opacity: 1; }
+    </style>
+</head>
+<body>
+    <!-- 左侧会话列表 -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">NasCortex<span>个人AI中枢</span></div>
+        </div>
+        <button class="new-chat-btn" onclick="newSession()">+ 新建会话</button>
+        <button class="skill-gen-btn" onclick="openSkillWizard()">Skill 生成器</button>
+        <div class="session-list" id="sessionList"></div>
+        <div class="sidebar-footer">v2.3 · 桌面宠物管家</div>
+    </aside>
+
+    <!-- 中间主区域 -->
+    <div class="main-container">
+        <!-- Thinking Panel -->
+        <div class="thinking-panel">
+            <div class="thinking-header" id="thinkingHeader">
+                <div class="dot"></div>
+                <h3>Thinking</h3>
+            </div>
+            <div class="thinking-content" id="thinkingContent">
+                <div style="color:var(--text-muted); font-style:italic;">等待输入...</div>
+            </div>
+        </div>
+
+        <!-- 主对话区 -->
+        <main class="chat-panel">
+            <div class="chat-header">
+                <h2 id="chatTitle">新会话</h2>
+                <select class="model-selector" id="modelSelector" onchange="onModelChange(this.value)">
+                    <option value="">加载中...</option>
+                </select>
+            </div>
+
+            <div class="messages" id="messages">
+                <div class="welcome">
+                    <h1>NasCortex</h1>
+                    <p>每个会话独立绑定 AI 模型</p>
+                    <p style="font-size:0.8rem; margin-top:4px;">切换会话时，模型自动跟随切换</p>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <textarea id="userInput" rows="1" placeholder="输入指令..." onkeydown="handleKeydown(event)"></textarea>
+                <button class="send-btn" id="sendBtn" onclick="sendMessage()">发送</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- Skill 生成器弹窗 -->
+    <div class="modal-overlay" id="skillModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Skill 生成器</h2>
+                <button class="modal-close" onclick="closeSkillWizard()">&times;</button>
+            </div>
+            <div class="modal-body" id="wizardBody">
+                <!-- Step 1: 想法输入 -->
+                <div class="wizard-step active" id="step1">
+                    <h3>第 1 步：描述你的想法</h3>
+                    <p>你想让 NasCortex 增加什么能力？比如："查询天气"、"翻译文本"、"计算汇率"...</p>
+                    <textarea class="wizard-textarea" id="step1Input" placeholder="我想做一个..."></textarea>
+                </div>
+
+                <!-- Step 2: 功能澄清 -->
+                <div class="wizard-step" id="step2">
+                    <h3>第 2 步：完善功能</h3>
+                    <p>AI 会根据你的想法提问，帮助你完善功能规格。</p>
+                    <div id="step2Content"></div>
+                </div>
+
+                <!-- Step 3: 代码预览 -->
+                <div class="wizard-step" id="step3">
+                    <h3>第 3 步：生成 Skill 代码</h3>
+                    <p>检查生成的代码，确认无误后保存。</p>
+                    <div class="code-preview" id="step3Code"></div>
+                </div>
+
+                <!-- Step 4: 完成 -->
+                <div class="wizard-step" id="step4">
+                    <h3>完成！</h3>
+                    <p>Skill 已保存到 skills/ 目录，Uvicorn 会自动热重载生效。</p>
+                    <p style="color:var(--success);">你现在可以在对话中使用这个新 Skill 了。</p>
+                </div>
+            </div>
+            <div class="modal-footer" id="wizardFooter">
+                <button class="modal-btn secondary" onclick="closeSkillWizard()">取消</button>
+                <button class="modal-btn primary" id="wizardNextBtn" onclick="wizardNext()">下一步</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 桌面宠物 AI 管家 - 英国管家 3头身 -->
+    <div class="pet-container" id="petContainer">
+        <div class="pet-bubble" id="petBubble" style="display:none;"></div>
+        <div class="pet-butler" id="petBody">
+            <div class="pet-hat"></div>
+            <div class="pet-head"></div>
+            <div class="pet-eye left"></div>
+            <div class="pet-eye right"></div>
+            <div class="pet-mustache"></div>
+            <div class="pet-mouth"></div>
+            <div class="pet-suit"></div>
+            <div class="pet-bowtie"></div>
+            <div class="pet-arm left"></div>
+            <div class="pet-arm right"></div>
+            <div class="pet-shoe left"></div>
+            <div class="pet-shoe right"></div>
+        </div>
+        <div class="pet-toggle" onclick="togglePet()" title="Hide/Show">×</div>
+    </div>
+
+    <script>
+        // ===== 状态管理 =====
+        let currentSessionId = null;
+        let isLoading = false;
+        let currentModelId = '';
+        let allModels = [];
+        let wizardStep = 1;
+        let wizardData = { idea: '', spec: '', code: '', filename: '' };
+
+        // ===== 初始化 =====
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSessions();
+            loadModels();
+            autoResizeTextarea();
+            initPet();
+        });
+
+        // ===== 模型管理 =====
+        async function loadModels() {
+            try {
+                const data = await apiGet('/api/models');
+                allModels = data.models || [];
+                const selector = document.getElementById('modelSelector');
+                selector.innerHTML = '';
+                allModels.forEach(m => {
+                    const opt = document.createElement('option');
+                    opt.value = m.id;
+                    opt.textContent = m.name;
+                    if (m.id === data.default) opt.selected = true;
+                    selector.appendChild(opt);
+                });
+                currentModelId = data.default || '';
+            } catch (e) {
+                console.error('加载模型列表失败:', e);
+            }
+        }
+
+        function getModelName(modelId) {
+            const m = allModels.find(x => x.id === modelId);
+            return m ? m.name : modelId;
+        }
+
+        function onModelChange(modelId) {
+            currentModelId = modelId;
+            if (currentSessionId) {
+                // 保存到会话
+                apiPost(`/api/sessions/${currentSessionId}/model`, new URLSearchParams({model_id: modelId})).catch(()=>{});
+                loadSessions(); // 刷新列表显示新模型标签
+            }
+        }
+
+        // ===== API 调用 =====
+        async function apiPost(url, formData) {
+            const resp = await fetch(url, { method: 'POST', body: formData });
+            if (!resp.ok) {
+                const err = await resp.json();
+                throw new Error(err.error || '请求失败');
+            }
+            return resp.json();
+        }
+
+        async function apiGet(url) {
+            const resp = await fetch(url);
+            if (!resp.ok) throw new Error('请求失败');
+            return resp.json();
+        }
+
+        async function apiDelete(url) {
+            const resp = await fetch(url, { method: 'DELETE' });
+            if (!resp.ok) throw new Error('请求失败');
+            return resp.json();
+        }
+
+        // ===== 会话管理 =====
+        async function loadSessions() {
+            const data = await apiGet('/api/sessions');
+            renderSessionList(data.sessions || []);
+        }
+
+        function renderSessionList(sessions) {
+            const container = document.getElementById('sessionList');
+            container.innerHTML = '';
+            sessions.forEach(s => {
+                const div = document.createElement('div');
+                div.className = 'session-item' + (s.session_id === currentSessionId ? ' active' : '');
+                const modelName = getModelName(s.model_id) || '默认';
+                div.innerHTML = `
+                    <span class="session-title">${escapeHtml(s.title)}</span>
+                    <span class="session-model-tag">${escapeHtml(modelName)}</span>
+                    <span class="session-delete" onclick="event.stopPropagation(); deleteSession('${s.session_id}')">删除</span>
+                `;
+                div.onclick = () => switchSession(s.session_id, s.title, s.model_id);
+                container.appendChild(div);
+            });
+        }
+
+        async function newSession() {
+            const form = new FormData();
+            form.append('model_id', currentModelId);
+            const data = await apiPost('/api/sessions/new', form);
+            currentSessionId = data.session_id;
+            currentModelId = data.model_id;
+
+            // 设置下拉框
+            document.getElementById('modelSelector').value = currentModelId;
+
+            document.getElementById('chatTitle').textContent = '新会话';
+            document.getElementById('messages').innerHTML = `
+                <div class="welcome">
+                    <h1>新会话</h1>
+                    <p>开始与 NasCortex 对话</p>
+                </div>
+            `;
+            clearThinking();
+            await loadSessions();
+            highlightActiveSession();
+        }
+
+        async function switchSession(sessionId, title, modelId) {
+            currentSessionId = sessionId;
+
+            // 切换模型下拉框
+            if (modelId) {
+                currentModelId = modelId;
+                document.getElementById('modelSelector').value = modelId;
+            } else {
+                // 从后端获取
+                const sessionData = await apiGet(`/api/sessions/${sessionId}`);
+                if (sessionData.model_id) {
+                    currentModelId = sessionData.model_id;
+                    document.getElementById('modelSelector').value = sessionData.model_id;
+                }
+            }
+
+            document.getElementById('chatTitle').textContent = escapeHtml(title || '会话');
+            highlightActiveSession();
+
+            const data = await apiGet(`/api/sessions/${sessionId}/messages`);
+            renderMessages(data.messages || []);
+            clearThinking();
+        }
+
+        async function deleteSession(sessionId) {
+            if (!confirm('确定删除此会话？')) return;
+            await apiDelete(`/api/sessions/${sessionId}`);
+            if (currentSessionId === sessionId) {
+                currentSessionId = null;
+                document.getElementById('chatTitle').textContent = '新会话';
+                document.getElementById('messages').innerHTML = `
+                    <div class="welcome">
+                        <h1>NasCortex</h1>
+                        <p>你的飞牛NAS本地AI管家</p>
+                    </div>
+                `;
+                clearThinking();
+            }
+            await loadSessions();
+        }
+
+        function highlightActiveSession() {
+            document.querySelectorAll('.session-item').forEach(el => {
+                const delBtn = el.querySelector('.session-delete');
+                const onclick = delBtn ? delBtn.getAttribute('onclick') || '' : '';
+                el.classList.toggle('active', onclick.includes(currentSessionId));
+            });
+        }
+
+        // ===== Thinking Panel =====
+        function clearThinking() {
+            const panel = document.getElementById('thinkingContent');
+            panel.innerHTML = '<div style="color:var(--text-muted); font-style:italic;">等待输入...</div>';
+            document.getElementById('thinkingHeader').classList.remove('active');
+        }
+
+        function addThinkingLine(text, type = 'thinking') {
+            const panel = document.getElementById('thinkingContent');
+            if (panel.querySelector('div[style*="等待输入"]')) {
+                panel.innerHTML = '';
+            }
+            const div = document.createElement('div');
+            div.className = `thinking-line ${type}`;
+            div.textContent = text;
+            panel.appendChild(div);
+            panel.scrollTop = panel.scrollHeight;
+        }
+
+        // ===== 消息渲染 =====
+        function renderMessages(messages) {
+            const container = document.getElementById('messages');
+            container.innerHTML = '';
+            messages.forEach(msg => {
+                appendMessage(msg.role, msg.content, msg.tool_result);
+            });
+            scrollToBottom();
+        }
+
+        function appendMessage(role, content, toolResult) {
+            const container = document.getElementById('messages');
+            if (container.querySelector('.welcome')) {
+                container.innerHTML = '';
+            }
+            const div = document.createElement('div');
+            div.className = `message ${role}`;
+            div.innerHTML = `
+                <div class="message-bubble">${escapeHtml(content)}</div>
+                <div class="message-meta">${role === 'user' ? '你' : 'NasCortex'} · ${new Date().toLocaleTimeString()}</div>
+            `;
+            container.appendChild(div);
+            scrollToBottom();
+        }
+
+        // ===== SSE 流式发送消息 =====
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const btn = document.getElementById('sendBtn');
+            const text = input.value.trim();
+            if (!text || isLoading) return;
+
+            if (!currentSessionId) {
+                await newSession();
+            }
+
+            isLoading = true;
+            btn.disabled = true;
+            btn.textContent = '处理中...';
+            setPetState('thinking', '正在思考...');
+
+            appendMessage('user', text);
+            input.value = '';
+            input.style.height = 'auto';
+
+            document.getElementById('thinkingContent').innerHTML = '';
+            document.getElementById('thinkingHeader').classList.add('active');
+
+            const assistantDiv = document.createElement('div');
+            assistantDiv.className = 'message assistant';
+            assistantDiv.id = 'currentAssistant';
+            assistantDiv.innerHTML = `
+                <div class="message-bubble" id="currentReply">思考中...</div>
+                <div class="message-meta">NasCortex · ${new Date().toLocaleTimeString()}</div>
+            `;
+            document.getElementById('messages').appendChild(assistantDiv);
+            scrollToBottom();
+
+            const form = new FormData();
+            form.append('session_id', currentSessionId);
+            form.append('message', text);
+            if (currentModelId) form.append('model_id', currentModelId);
+
+            try {
+                const response = await fetch('/api/chat/stream', {
+                    method: 'POST',
+                    body: form,
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split('\n\n');
+                    buffer = lines.pop() || '';
+
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            try {
+                                const event = JSON.parse(line.slice(6));
+                                handleStreamEvent(event);
+                            } catch (e) {
+                                console.error('Parse SSE error:', e);
+                            }
+                        }
+                    }
+                }
+
+                await loadSessions();
+            } catch (e) {
+                document.getElementById('currentReply').textContent = `出错了：${e.message}`;
+            } finally {
+                isLoading = false;
+                btn.disabled = false;
+                btn.textContent = '发送';
+                document.getElementById('thinkingHeader').classList.remove('active');
+                const currentDiv = document.getElementById('currentAssistant');
+                if (currentDiv) currentDiv.removeAttribute('id');
+                const currentReply = document.getElementById('currentReply');
+                if (currentReply) currentReply.removeAttribute('id');
+                setTimeout(() => setPetState(null, null), 1200);
+            }
+        }
+
+        function handleStreamEvent(event) {
+            switch (event.type) {
+                case 'thinking':
+                    addThinkingLine(event.content, 'thinking');
+                    setPetState('thinking', '思考中...');
+                    break;
+                case 'tool_call':
+                    addThinkingLine(`调用: ${event.tool_name}`, 'tool-call');
+                    setPetState('thinking', `调用 ${event.tool_name}...`);
+                    break;
+                case 'tool_result':
+                    const success = event.result?.success;
+                    addThinkingLine(
+                        `结果: ${success ? '成功' : '失败'} ${event.result?.error || ''}`,
+                        success ? 'tool-result' : 'tool-error'
+                    );
+                    setPetState('thinking', success ? '工具执行成功' : '工具执行失败');
+                    break;
+                case 'final_reply':
+                    const replyEl = document.getElementById('currentReply');
+                    if (replyEl) replyEl.textContent = event.content;
+                    setPetState('speaking', '回复中...');
+                    break;
+                case 'error':
+                    const replyEl2 = document.getElementById('currentReply');
+                    if (replyEl2) replyEl2.textContent = `错误: ${event.content}`;
+                    addThinkingLine(`错误: ${event.content}`, 'tool-error');
+                    setPetState('error', '出错了');
+                    break;
+            }
+        }
+
+        // ===== Skill 生成器 =====
+        function openSkillWizard() {
+            wizardStep = 1;
+            wizardData = { idea: '', spec: '', code: '', filename: '' };
+            document.getElementById('skillModal').classList.add('active');
+            showWizardStep(1);
+        }
+
+        function closeSkillWizard() {
+            document.getElementById('skillModal').classList.remove('active');
+        }
+
+        function showWizardStep(step) {
+            document.querySelectorAll('.wizard-step').forEach(el => el.classList.remove('active'));
+            document.getElementById(`step${step}`).classList.add('active');
+            wizardStep = step;
+
+            const nextBtn = document.getElementById('wizardNextBtn');
+            if (step === 4) {
+                nextBtn.textContent = '关闭';
+                nextBtn.onclick = closeSkillWizard;
+            } else if (step === 3) {
+                nextBtn.textContent = '保存 Skill';
+                nextBtn.onclick = saveSkillCode;
+            } else {
+                nextBtn.textContent = '下一步';
+                nextBtn.onclick = wizardNext;
+            }
+        }
+
+        async function wizardNext() {
+            if (wizardStep === 1) {
+                const idea = document.getElementById('step1Input').value.trim();
+                if (!idea) {
+                    alert('请先描述你的想法');
+                    return;
+                }
+                wizardData.idea = idea;
+
+                // 在 Step 2 显示 AI 生成的澄清问题
+                const step2Content = document.getElementById('step2Content');
+                step2Content.innerHTML = `
+                    <p>AI 正在分析你的想法...</p>
+                    <div style="color:var(--text-muted); font-size:0.8rem;">
+                        提示：你也可以直接在主对话区对 AI 说：<br>
+                        "帮我创建一个 Skill，功能是${escapeHtml(idea.substring(0,30))}..."
+                    </div>
+                `;
+                showWizardStep(2);
+            } else if (wizardStep === 2) {
+                // 进入 Step 3，显示代码（通过主对话区让 AI 生成）
+                showWizardStep(3);
+                document.getElementById('step3Code').textContent = '// 请回到主对话区，输入：\n// "帮我创建一个 Skill，功能是：' + wizardData.idea + '"\n\n// AI 会自动生成完整代码并保存到 skills/ 目录';
+            }
+        }
+
+        async function saveSkillCode() {
+            closeSkillWizard();
+            // 自动在主对话区填充提示
+            document.getElementById('userInput').value = `读取 SKILL_TEMPLATE.md 和 skills/weather.py，然后帮我创建一个 Skill，功能是：${wizardData.idea}。保存到 skills/ 目录下合适的文件名。`;
+            document.getElementById('userInput').dispatchEvent(new Event('input'));
+            document.getElementById('userInput').focus();
+        }
+
+        // ===== 辅助函数 =====
+        function handleKeydown(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function autoResizeTextarea() {
+            const textarea = document.getElementById('userInput');
+            textarea.addEventListener('input', () => {
+                textarea.style.height = 'auto';
+                textarea.style.height = Math.min(textarea.scrollHeight, 140) + 'px';
+            });
+        }
+
+        function scrollToBottom() {
+            const container = document.getElementById('messages');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ===== 桌面宠物 AI 管家 =====
+        let petVisible = true;
+        let petBlinkTimer = null;
+        let petBubbleTimer = null;
+
+        function initPet() {
+            // 自动眨眼（每 4-6 秒随机眨眼一次）
+            petBlinkTimer = setInterval(() => {
+                const body = document.getElementById('petBody');
+                if (!body || body.classList.contains('thinking')) return;
+                body.classList.add('blink');
+                setTimeout(() => body.classList.remove('blink'), 250);
+            }, 4000 + Math.random() * 2000);
+
+            initPetDrag();
+
+            // 初始欢迎气泡（延迟 1 秒弹出）
+            setTimeout(() => {
+                setPetState(null, '你好！我是 NasCortex 管家');
+                setTimeout(() => setPetState(null, null), 3000);
+            }, 1000);
+        }
+
+        function initPetDrag() {
+            const container = document.getElementById('petContainer');
+            let dragging = false;
+            let startX, startY, initLeft, initTop;
+
+            container.addEventListener('mousedown', (e) => {
+                if (e.target.closest('.pet-toggle')) return;
+                dragging = true;
+                startX = e.clientX;
+                startY = e.clientY;
+                const rect = container.getBoundingClientRect();
+                initLeft = rect.left;
+                initTop = rect.top;
+                container.style.cursor = 'grabbing';
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                if (!dragging) return;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                container.style.left = (initLeft + dx) + 'px';
+                container.style.top = (initTop + dy) + 'px';
+                container.style.right = 'auto';
+                container.style.bottom = 'auto';
+            });
+
+            document.addEventListener('mouseup', () => {
+                if (dragging) {
+                    dragging = false;
+                    container.style.cursor = 'grab';
+                }
+            });
+        }
+
+        function setPetState(state, message) {
+            const body = document.getElementById('petBody');
+            const bubble = document.getElementById('petBubble');
+            if (!body || !bubble) return;
+
+            // 清除之前的定时隐藏
+            if (petBubbleTimer) {
+                clearTimeout(petBubbleTimer);
+                petBubbleTimer = null;
+            }
+
+            // 移除所有状态类
+            body.classList.remove('thinking', 'speaking', 'error');
+
+            if (state) body.classList.add(state);
+
+            if (message) {
+                bubble.textContent = message;
+                bubble.style.display = 'block';
+                // 3 秒后自动隐藏气泡（错误状态除外）
+                if (state !== 'error') {
+                    petBubbleTimer = setTimeout(() => {
+                        bubble.style.display = 'none';
+                    }, 3000);
+                }
+            } else {
+                bubble.style.display = 'none';
+            }
+        }
+
+        function togglePet() {
+            const container = document.getElementById('petContainer');
+            petVisible = !petVisible;
+            container.classList.toggle('hidden', !petVisible);
+        }
+    </script>
+</body>
+</html>
